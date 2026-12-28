@@ -4,6 +4,7 @@
 #include "ThreadPool.hpp"
 #include <SFML/Graphics.hpp>
 #include <array>
+#include <cstdint>
 #include <future>
 #include <memory>
 
@@ -56,8 +57,8 @@ public:
       }
       // Populate grid
       for (auto &ballPtr : circles) {
-        Uint16 posX = (Uint16)ballPtr->position_current.x;
-        Uint16 posY = (Uint16)ballPtr->position_current.y;
+        std::uint16_t posX = (std::uint16_t)ballPtr->position_current.x;
+        std::uint16_t posY = (std::uint16_t)ballPtr->position_current.y;
         if (posX < w_size.x && posY < w_size.y)
           grid[grid_lookup[posX]][grid_lookup[posY]].push_back(ballPtr.get());
         else
@@ -108,7 +109,7 @@ private:
 
   std::array<Color, num_balls> colors;
   std::vector<std::vector<std::vector<Ball *>>> grid;
-  std::vector<Uint16> grid_lookup;
+  std::vector<std::uint16_t> grid_lookup;
   std::vector<std::future<void>> futures;
 
   int numCellsX;
