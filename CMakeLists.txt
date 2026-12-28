@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# default to Release
+# default to release
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
@@ -32,6 +32,6 @@ target_link_libraries(verlet PRIVATE SFML::Graphics SFML::Window SFML::System Th
 
 if(WIN32)
     target_link_libraries(verlet PRIVATE SFML::Main)
-    # No console window in Release builds.
+    # no console window in release builds
     set_target_properties(verlet PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
 endif()

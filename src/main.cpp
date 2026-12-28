@@ -44,9 +44,7 @@ void handleEvents(RenderWindow &window) {
       for (auto &ball : engine.circles) {
         ball->applyForce(
             Vector2f((rand() % 1000 - 500) * 1000, -(rand() % 1000) * 1000));
-        // window.draw(ball->ball);
       }
-      // dt += 0.06;
     } else if (const auto *key = event->getIf<Event::KeyPressed>()) {
       if (key->code == Keyboard::Key::N) {
         std::ofstream plik("xd.txt");
