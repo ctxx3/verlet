@@ -1,17 +1,17 @@
 #pragma once
 
 #include "Ball.hpp"
-#include "ThreadPool.hpp"
 #include <SFML/Graphics.hpp>
 #include <array>
 #include <cstdint>
 #include <future>
 #include <memory>
+#include <thread>
+#include <vector>
 
 class VerletEngine {
 public:
   std::vector<std::unique_ptr<Ball>> circles;
-  std::unique_ptr<ThreadPool> pool;
   Vector2f w_size;
   static constexpr std::size_t num_balls = 12000;
   static constexpr int steps = 8;
@@ -21,7 +21,6 @@ public:
     numThreads = std::thread::hardware_concurrency();
     grid_size = 5;
     updateSize(window_size);
-    pool = std::make_unique<ThreadPool>(numThreads);
   }
   void updateSize(Vector2u newSize) {
     w_size = Vector2f(newSize);
@@ -69,11 +68,12 @@ public:
         unsigned endCell = std::min((i + 1) * threadCells, numCellsX * numCellsY);
         if (startCell % 2 == 0) // if startCell is even
         {
-          pool->enqueue(&VerletEngine::worker, this, startCell, endCell);
+          futures.push_back(std::async(std::launch::async, &VerletEngine::worker,
+                                       this, startCell, endCell));
         }
       }
       // wait for all tasks to finish
-      pool->wait();
+      waitForWorkers();
 
       // calculate collisions and constraints async for odd cells
       for (unsigned i = 0; i < numThreads; i++) {
@@ -81,11 +81,12 @@ public:
         unsigned endCell = std::min((i + 1) * threadCells, numCellsX * numCellsY);
         if (startCell % 2 != 0) // if startCell is odd
         {
-          pool->enqueue(&VerletEngine::worker, this, startCell, endCell);
+          futures.push_back(std::async(std::launch::async, &VerletEngine::worker,
+                                       this, startCell, endCell));
         }
       }
       // wait for all tasks to finish
-      pool->wait();
+      waitForWorkers();
 
       for (auto &ballPtr : circles) {
         // Physics update
@@ -112,6 +113,13 @@ private:
 
   unsigned numCellsX;
   unsigned numCellsY;
+
+  void waitForWorkers() {
+    for (auto &future : futures) {
+      future.get();
+    }
+    futures.clear();
+  }
 
   void collide(Ball *a, Ball *b) {
     float collision_axis_x = (*a).position_current.x - (*b).position_current.x;
