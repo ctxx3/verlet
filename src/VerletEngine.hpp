@@ -46,13 +46,12 @@ public:
   void updatePhysics(float dt) {
 
     for (int k = 0; k < steps; k++) {
-      // clear grid
+      // rebuild the grid
       for (auto &column : grid) {
         for (auto &cell : column) {
           cell.clear();
         }
       }
-      // Populate grid
       for (auto &ballPtr : circles) {
         std::uint16_t posX = (std::uint16_t)ballPtr->position_current.x;
         std::uint16_t posY = (std::uint16_t)ballPtr->position_current.y;
@@ -62,40 +61,36 @@ public:
           grid[0][0].push_back(ballPtr.get());
       }
 
-      // calculate collisions and constraints async for even cells
+      // solve chunks that start on an even cell
       for (unsigned i = 0; i < numThreads; i++) {
         unsigned startCell = i * threadCells;
         unsigned endCell = std::min((i + 1) * threadCells, numCellsX * numCellsY);
-        if (startCell % 2 == 0) // if startCell is even
+        if (startCell % 2 == 0)
         {
           futures.push_back(std::async(std::launch::async, &VerletEngine::worker,
                                        this, startCell, endCell));
         }
       }
-      // wait for all tasks to finish
       waitForWorkers();
 
-      // calculate collisions and constraints async for odd cells
+      // then the ones that start on an odd cell
       for (unsigned i = 0; i < numThreads; i++) {
         unsigned startCell = i * threadCells;
         unsigned endCell = std::min((i + 1) * threadCells, numCellsX * numCellsY);
-        if (startCell % 2 != 0) // if startCell is odd
+        if (startCell % 2 != 0)
         {
           futures.push_back(std::async(std::launch::async, &VerletEngine::worker,
                                        this, startCell, endCell));
         }
       }
-      // wait for all tasks to finish
       waitForWorkers();
 
       for (auto &ballPtr : circles) {
-        // Physics update
         ballPtr->update((dt / steps));
 
-        // Gravity
+        // gravity
         ballPtr->applyForce(Vector2f(0, 1000));
 
-        // Wall collisions
         ballPtr->wallConstraint(w_size.x, w_size.y);
       }
     }
@@ -132,7 +127,7 @@ private:
       Vector2f n = Vector2f(collision_axis_x / dist, collision_axis_y / dist);
       float delta = main_dist - dist;
 
-      // Move the balls apart
+      // move the balls apart
       (*a).position_current.x += 0.5f * delta * n.x;
       (*a).position_current.y += 0.5f * delta * n.y;
       (*b).position_current.x -= 0.5f * delta * n.x;
