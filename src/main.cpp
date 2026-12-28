@@ -3,6 +3,7 @@
 #include <SFML/System.hpp>
 #include <fstream>
 #include <iostream>
+#include <optional>
 
 using namespace sf;
 
@@ -12,22 +13,21 @@ const int frameRate = 144;
 const float dt = 1.0f / frameRate;
 
 sf::Color hsv(int hue, float sat, float val);
-void handleEvents(RenderWindow &window, Event &event);
+void handleEvents(RenderWindow &window);
 void updatePhysicsAndDraw(RenderWindow &window);
 
 int main() {
   ContextSettings settings;
-  settings.antialiasingLevel = 4;
+  settings.antiAliasingLevel = 4;
 
-  RenderWindow window(VideoMode(w_size.x, w_size.y), "Balls", Style::Close,
+  RenderWindow window(VideoMode(w_size), "Balls", Style::Close, State::Windowed,
                       settings);
   window.setFramerateLimit(144);
 
   Clock clock;
 
   while (window.isOpen()) {
-    Event event;
-    handleEvents(window, event);
+    handleEvents(window);
     window.clear(Color(18, 18, 18));
     updatePhysicsAndDraw(window);
     window.display();
@@ -36,19 +36,19 @@ int main() {
   return 0;
 }
 
-void handleEvents(RenderWindow &window, Event &event) {
-  while (window.pollEvent(event)) {
-    if (event.type == Event::Closed) {
+void handleEvents(RenderWindow &window) {
+  while (const std::optional event = window.pollEvent()) {
+    if (event->is<Event::Closed>()) {
       window.close();
-    } else if (event.type == Event::MouseButtonPressed) {
+    } else if (event->is<Event::MouseButtonPressed>()) {
       for (auto &ball : engine.circles) {
         ball->applyForce(
             Vector2f((rand() % 1000 - 500) * 1000, -(rand() % 1000) * 1000));
         // window.draw(ball->ball);
       }
       // dt += 0.06;
-    } else if (event.type == Event::KeyPressed) {
-      if (event.key.code == sf::Keyboard::N) {
+    } else if (const auto *key = event->getIf<Event::KeyPressed>()) {
+      if (key->code == Keyboard::Key::N) {
         std::ofstream plik("xd.txt");
         for (int i = 0; i < engine.circles.size(); i++) {
           plik << engine.circles[i]->position_current.x << " "
@@ -56,13 +56,11 @@ void handleEvents(RenderWindow &window, Event &event) {
         }
         plik.close();
       }
-    } else if (event.type == Event::Resized) {
-      window.setSize(Vector2u(event.size.width, event.size.height));
-      window.setView(
-          View(FloatRect(0, 0, event.size.width, event.size.height)));
+    } else if (const auto *resized = event->getIf<Event::Resized>()) {
+      window.setSize(resized->size);
+      window.setView(View(FloatRect({0, 0}, Vector2f(resized->size))));
 
-      w_size.x = event.size.width;
-      w_size.y = event.size.height;
+      w_size = resized->size;
       engine.w_size = w_size;
       engine.updateSize(w_size);
     }

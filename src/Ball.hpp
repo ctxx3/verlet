@@ -20,7 +20,7 @@ public:
     radius = r;
     ball = CircleShape(r, 6);
     ball.setFillColor(col);
-    ball.move(x, y);
+    ball.move({x, y});
     position_current = Vector2f(x, y);
     position_old = Vector2f(x, y);
     velocity = Vector2f(0, 0);

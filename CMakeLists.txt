@@ -19,7 +19,7 @@ set(SFML_BUILD_NETWORK OFF)
 
 FetchContent_Declare(SFML
     GIT_REPOSITORY https://github.com/SFML/SFML.git
-    GIT_TAG        2.6.2
+    GIT_TAG        3.1.0
     GIT_SHALLOW    TRUE
     SYSTEM
 )
@@ -28,10 +28,10 @@ FetchContent_MakeAvailable(SFML)
 find_package(Threads REQUIRED)
 
 add_executable(verlet src/main.cpp)
-target_link_libraries(verlet PRIVATE sfml-graphics sfml-window sfml-system Threads::Threads)
+target_link_libraries(verlet PRIVATE SFML::Graphics SFML::Window SFML::System Threads::Threads)
 
 if(WIN32)
-    target_link_libraries(verlet PRIVATE sfml-main)
+    target_link_libraries(verlet PRIVATE SFML::Main)
     # No console window in Release builds.
     set_target_properties(verlet PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
 endif()
