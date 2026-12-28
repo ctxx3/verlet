@@ -50,9 +50,9 @@ void handleEvents(RenderWindow &window) {
     } else if (const auto *key = event->getIf<Event::KeyPressed>()) {
       if (key->code == Keyboard::Key::N) {
         std::ofstream plik("xd.txt");
-        for (int i = 0; i < engine.circles.size(); i++) {
-          plik << engine.circles[i]->position_current.x << " "
-               << engine.circles[i]->position_current.y << "\n";
+        for (auto &ball : engine.circles) {
+          plik << ball->position_current.x << " " << ball->position_current.y
+               << "\n";
         }
         plik.close();
       }
@@ -61,7 +61,6 @@ void handleEvents(RenderWindow &window) {
       window.setView(View(FloatRect({0, 0}, Vector2f(resized->size))));
 
       w_size = resized->size;
-      engine.w_size = w_size;
       engine.updateSize(w_size);
     }
   }
@@ -69,10 +68,10 @@ void handleEvents(RenderWindow &window) {
 
 void updatePhysicsAndDraw(RenderWindow &window) {
   if (engine.circles.size() < engine.num_balls) {
-    for (int i = 0; i < 20; i++) {
+    for (float y = 80; y < 200; y += 6) {
       engine.circles.push_back(std::unique_ptr<Ball>(
-          new Ball(10, 80 + i * 6, engine.size,
-                   hsv(engine.circles.size() / 20, .85, 1))));
+          new Ball(10, y, engine.size,
+                   hsv(engine.circles.size() / 20 % 360, .85f, 1))));
       engine.circles.back()->applyForce({1500000, 500000});
     }
   }
@@ -99,7 +98,7 @@ sf::Color hsv(int hue, float sat, float val) {
     val = 1.f;
 
   int h = hue / 60;
-  float f = float(hue) / 60 - h;
+  float f = (hue % 60) / 60.f;
   float p = val * (1.f - sat);
   float q = val * (1.f - sat * f);
   float t = val * (1.f - sat * (1 - f));

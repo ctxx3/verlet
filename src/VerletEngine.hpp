@@ -12,23 +12,21 @@ class VerletEngine {
 public:
   std::vector<std::unique_ptr<Ball>> circles;
   std::unique_ptr<ThreadPool> pool;
-  Vector2u w_size;
-  static constexpr int num_balls = 12000;
+  Vector2f w_size;
+  static constexpr std::size_t num_balls = 12000;
   static constexpr int steps = 8;
-  static constexpr float size = 2;
+  static constexpr unsigned size = 2;
 
   VerletEngine(Vector2u window_size) {
-    w_size = window_size;
-
     numThreads = std::thread::hardware_concurrency();
     grid_size = 5;
-    updateSize(w_size);
+    updateSize(window_size);
     pool = std::make_unique<ThreadPool>(numThreads);
   }
   void updateSize(Vector2u newSize) {
-    w_size = newSize;
-    numCellsX = std::ceil(w_size.x / grid_size) + 1;
-    numCellsY = std::ceil(w_size.y / grid_size) + 1;
+    w_size = Vector2f(newSize);
+    numCellsX = newSize.x / grid_size + 1;
+    numCellsY = newSize.y / grid_size + 1;
 
     threadCells = numCellsX * numCellsY / numThreads;
 
@@ -39,10 +37,10 @@ public:
         numCellsX, std::vector<std::vector<Ball *>>(numCellsY));
     grid.swap(list);
 
-    int maxDimension = std::max(w_size.x, w_size.y);
+    unsigned maxDimension = std::max(newSize.x, newSize.y);
     grid_lookup.resize(maxDimension);
-    for (int i = 0; i < maxDimension; i++) {
-      grid_lookup[i] = std::floor(i / grid_size);
+    for (unsigned i = 0; i < maxDimension; i++) {
+      grid_lookup[i] = i / grid_size;
     }
   }
 
@@ -50,9 +48,9 @@ public:
 
     for (int k = 0; k < steps; k++) {
       // clear grid
-      for (int x = 0; x < grid.size(); x++) {
-        for (int y = 0; y < grid[x].size(); y++) {
-          grid[x][y].clear();
+      for (auto &column : grid) {
+        for (auto &cell : column) {
+          cell.clear();
         }
       }
       // Populate grid
@@ -66,9 +64,9 @@ public:
       }
 
       // calculate collisions and constraints async for even cells
-      for (int i = 0; i < numThreads; i++) {
-        int startCell = i * threadCells;
-        int endCell = std::min((i + 1) * threadCells, numCellsX * numCellsY);
+      for (unsigned i = 0; i < numThreads; i++) {
+        unsigned startCell = i * threadCells;
+        unsigned endCell = std::min((i + 1) * threadCells, numCellsX * numCellsY);
         if (startCell % 2 == 0) // if startCell is even
         {
           pool->enqueue(&VerletEngine::worker, this, startCell, endCell);
@@ -78,9 +76,9 @@ public:
       pool->wait();
 
       // calculate collisions and constraints async for odd cells
-      for (int i = 0; i < numThreads; i++) {
-        int startCell = i * threadCells;
-        int endCell = std::min((i + 1) * threadCells, numCellsX * numCellsY);
+      for (unsigned i = 0; i < numThreads; i++) {
+        unsigned startCell = i * threadCells;
+        unsigned endCell = std::min((i + 1) * threadCells, numCellsX * numCellsY);
         if (startCell % 2 != 0) // if startCell is odd
         {
           pool->enqueue(&VerletEngine::worker, this, startCell, endCell);
@@ -103,17 +101,17 @@ public:
   }
 
 private:
-  int grid_size = 1 + size * 2;
-  int numThreads;
-  int threadCells;
+  unsigned grid_size = 1 + size * 2;
+  unsigned numThreads;
+  unsigned threadCells;
 
   std::array<Color, num_balls> colors;
   std::vector<std::vector<std::vector<Ball *>>> grid;
-  std::vector<std::uint16_t> grid_lookup;
+  std::vector<unsigned> grid_lookup;
   std::vector<std::future<void>> futures;
 
-  int numCellsX;
-  int numCellsY;
+  unsigned numCellsX;
+  unsigned numCellsY;
 
   void collide(Ball *a, Ball *b) {
     float collision_axis_x = (*a).position_current.x - (*b).position_current.x;
@@ -134,14 +132,14 @@ private:
     }
   }
 
-  void worker(int startCell, int endCell) {
-    for (int cell = startCell; cell < endCell; ++cell) {
-      int i = cell / numCellsY;
-      int j = cell % numCellsY;
+  void worker(unsigned startCell, unsigned endCell) {
+    for (unsigned cell = startCell; cell < endCell; ++cell) {
+      unsigned i = cell / numCellsY;
+      unsigned j = cell % numCellsY;
       for (auto &obj : grid[i][j]) {
-        for (int ii = std::max(i - 1, 0); ii <= std::min(i + 1, numCellsX - 1);
-             ++ii) {
-          for (int jj = std::max(j - 1, 0);
+        for (unsigned ii = std::max(i, 1u) - 1;
+             ii <= std::min(i + 1, numCellsX - 1); ++ii) {
+          for (unsigned jj = std::max(j, 1u) - 1;
                jj <= std::min(j + 1, numCellsY - 1); ++jj) {
             for (auto &other : grid[ii][jj]) {
               if (obj != other) {

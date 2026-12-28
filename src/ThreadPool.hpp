@@ -6,6 +6,7 @@
 #include <future>
 #include <queue>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 class ThreadPool {
@@ -40,8 +41,8 @@ public:
   // Add a new task to the queue of tasks for workers to execute
   template <class F, class... Args>
   auto enqueue(F &&function, Args &&...args)
-      -> std::future<typename std::result_of<F(Args...)>::type> {
-    using return_type = typename std::result_of<F(Args...)>::type;
+      -> std::future<std::invoke_result_t<F, Args...>> {
+    using return_type = std::invoke_result_t<F, Args...>;
     // Create a package that stores the task to be executed
     auto task = std::make_shared<std::packaged_task<return_type()>>(
         std::bind(std::forward<F>(function), std::forward<Args>(args)...));
