@@ -66,7 +66,7 @@ public:
     }
   }
 
-  void wallConstraint(int width, int height) {
+  void wallConstraint(float width, float height) {
     if (position_current.x - radius < 0)
       position_current.x = radius;
     if (position_current.y - radius < 0)
@@ -90,13 +90,13 @@ public:
     }
   }
 
-  void attractor(int x, int y, float force) {
+  void attractor(float x, float y, float force) {
     Vector2f diff = Vector2f(x - position_current.x, y - position_current.y);
     float mag = sqrt(diff.x * diff.x + diff.y * diff.y);
     applyForce({(diff.x / mag) * force, (diff.y / mag) * force});
   }
 
-  void repeller(int x, int y, float force) {
+  void repeller(float x, float y, float force) {
     Vector2f diff = Vector2f(position_current.x - x, position_current.y - y);
     float mag = sqrt(diff.x * diff.x + diff.y * diff.y);
     applyForce({(diff.x / mag) * force, (diff.y / mag) * force});
